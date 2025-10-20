@@ -1,0 +1,119 @@
+const fs = require('fs');
+const path = require('path');
+
+const {
+    expect
+} = require('chai');
+
+// Note: The provided launch.json content is syntactically incorrect.
+// These tests assume the file has been corrected to be valid JSON.
+// A corrected file would have both configuration objects inside the "configurations" array.
+/*
+    Example of a corrected structure:
+    {
+        "version": "0.2.0",
+        "configurations": [
+            { ... first config ... },
+            { ... second config ... }
+        ]
+    }
+*/
+
+describe('VS Code Launch Configuration (launch.json)', () => {
+    let launchConfig;
+
+    before((done) => {
+        const filePath = path.join(__dirname, 'launch.json');
+        fs.readFile(filePath, 'utf8', (err, data) => {
+            if (err) {
+                return done(new Error(`Failed to read launch.json: ${err.message}`));
+            }
+            try {
+                // VSCode allows comments in its JSON files, so we strip them before parsing.
+                const jsonString = data.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+                launchConfig = JSON.parse(jsonString);
+                done();
+            } catch (parseError) {
+                done(new Error(`Failed to parse launch.json. Please ensure it is valid JSON. Error: ${parseError.message}`));
+            }
+        });
+    });
+
+    it('should be a valid object', () => {
+        expect(launchConfig).to.be.an('object');
+    });
+
+    it('should have a "version" property with value "0.2.0"', () => {
+        expect(launchConfig.version).to.equal('0.2.0');
+    });
+
+    it('should have a "configurations" property which is an array', () => {
+        expect(launchConfig.configurations).to.be.an('array');
+    });
+
+    describe('Debug Chat Replay configuration', () => {
+        let config;
+
+        before(() => {
+            config = launchConfig.configurations.find(c => c.name === 'Debug Chat Replay');
+        });
+
+        it('should exist in the configurations array', () => {
+            expect(config).to.not.be.undefined;
+        });
+
+        it('should have type "vscode-chat-replay"', () => {
+            expect(config.type).to.equal('vscode-chat-replay');
+        });
+
+        it('should have request type "launch"', () => {
+            expect(config.request).to.equal('launch');
+        });
+
+        it('should have program set to "${file}"', () => {
+            expect(config.program).to.equal('${file}');
+        });
+
+        it('should have stopOnEntry set to true', () => {
+            expect(config.stopOnEntry).to.be.true;
+        });
+    });
+
+    describe('Python: Current File configuration', () => {
+        let config;
+
+        before(() => {
+            config = launchConfig.configurations.find(c => c.name === 'Python: Current File');
+        });
+
+        it('should exist in the configurations array', () => {
+            expect(config).to.not.be.undefined;
+        });
+
+        it('should have type "python"', () => {
+            expect(config.type).to.equal('python');
+        });
+
+        it('should have request type "launch"', () => {
+            expect(config.request).to.equal('launch');
+        });
+
+        it('should have program set to "${file}"', () => {
+            expect(config.program).to.equal('${file}');
+        });
+
+        it('should have console set to "integratedTerminal"', () => {
+            expect(config.console).to.equal('integratedTerminal');
+        });
+
+        it('should have justMyCode set to true', () => {
+            expect(config.justMyCode).to.be.true;
+        });
+
+        it('should have an empty "args" array if not specified', () => {
+            if (config) {
+            expect(config.args || []).to.be.an('array').that.is.empty;
+            }
+        });
+    });
+});
